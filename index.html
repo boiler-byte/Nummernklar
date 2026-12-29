@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#176c50">
+  <meta name="application-version" content="1.2">
+  <meta name="description" content="IMEIs, gedruckte RFID-Kennungen und Seriennummern aus Bildern extrahieren. Direkt und lokal im Browser.">
+  <title>Nummernklar — Aus Bildern werden Nummern</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23176c50'/%3E%3Cpath d='M11 16v-5h5m8 0h5v5m0 8v5h-5m-8 0h-5v-5m7-8v10m5-10v10' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/tesseract.min.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4M7 9h10M7 12h10M7 15h6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H5v16h14V5h-3M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H4v13h4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h7m4 0h5M4 17h3m4 0h9"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 8M3 4v6h6"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 3v15h15M3 6h15v15"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7a9 9 0 0 0-15-2L3 8m0-5v5h5M4 17a9 9 0 0 0 15 2l2-3m0 5v-5h-5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H5v20h14V7l-5-5Zm0 0v6h5M8 13h8M8 17h6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+</defs></svg>
+
+<aside class="sidebar">
+  <a class="brand" href="./" aria-label="Nummernklar Startseite"><span class="brand-symbol"><svg><use href="#i-scan"/></svg></span><span>nummern<span class="brand-light">klar</span><span class="brand-dot">.</span></span></a>
+  <div class="workspace-label">DEIN OCR-WERKZEUG</div>
+  <nav aria-label="Hauptnavigation">
+    <button class="nav-item active" id="navExtract"><svg><use href="#i-scan"/></svg>Extrahieren<span class="nav-key">1</span></button>
+    <button class="nav-item" id="helpBtn"><svg><use href="#i-info"/></svg>So funktioniert’s</button>
+  </nav>
+  <div class="sidebar-note"><span class="mini-label">WENIGER ABTIPPEN.</span><p>Mehr Zeit für das,<br>was wirklich zählt.</p><div class="mini-document" aria-hidden="true"><span>35 2099 0017</span><span>RFID-A_0248</span><span>SN-2026-001</span><div class="mini-scan"></div></div></div>
+  <div class="privacy"><span class="privacy-icon"><svg><use href="#i-shield"/></svg></span><div><strong>Deine Bilder bleiben bei dir.</strong><p>Verarbeitung lokal im Browser.<br>Kein Upload der Bilddaten.</p></div></div>
+  <div class="sidebar-bottom"><span class="version-tag">OCR</span><span>Kleine Hilfe. Klare Nummern.</span></div>
+</aside>
+
+<div class="app-shell">
+  <header class="topbar"><div class="breadcrumb">Werkzeuge<svg><use href="#i-chevron"/></svg><span>Nummern extrahieren</span></div><div class="local-badge"><span></span>Lokal im Browser</div></header>
+  <main>
+    <div class="page-heading"><div><div class="eyebrow">VOM SCREENSHOT ZUR FERTIGEN LISTE</div><h1>Bild rein. Nummern raus<span>.</span></h1><p>IMEIs, RFID-Kennungen und Seriennummern erkennen – ohne Abtippen.</p></div><button class="button secondary sample-top" id="sampleBtn"><svg><use href="#i-image"/></svg>Beispiel ausprobieren</button></div>
+
+    <section class="configuration" aria-label="Erkennung konfigurieren">
+      <div class="config-main"><span class="field-label">Was möchtest du erkennen?</span><div class="mode-tabs" role="group" aria-label="Kennungsformat"><button data-mode="all" class="mode-tab active" aria-pressed="true">Alle Kennungen</button><button data-mode="imei" class="mode-tab" aria-pressed="false">IMEI</button><button data-mode="rfid" class="mode-tab" aria-pressed="false">RFID</button><button data-mode="serial" class="mode-tab" aria-pressed="false">Seriennummern</button></div></div>
+      <div class="config-divider"></div><div class="length-field"><label class="field-label" for="maxLength">Max. Zeichen</label><div class="number-wrap"><input type="number" id="maxLength" min="1" max="20" value="20" inputmode="numeric" aria-describedby="maxHelp"><span id="maxHelp">/ 20</span></div></div>
+      <button class="icon-button settings-button" id="settingsBtn" title="Erkennungsoptionen" aria-label="Erkennungsoptionen" aria-expanded="false"><svg><use href="#i-settings"/></svg></button>
+    </section>
+    <div class="settings-panel" id="settingsPanel" hidden>
+      <label class="check-label"><input type="checkbox" id="enhance" checked>Scan optimieren <span class="muted">Kontrast &amp; Auflösung</span></label>
+      <label class="check-label"><input type="checkbox" id="digitsOnly">Nur Kennungen mit Ziffern</label>
+      <label class="check-label"><input type="checkbox" id="dedupe" checked>Doppelte Kennungen ausblenden</label>
+      <label class="check-label"><input type="checkbox" id="joinDigitGroups" aria-describedby="joinDigitGroupsHelp">Zifferngruppen pro Zeile verbinden <span class="muted">624 403 → 624403</span></label>
+      <p id="joinDigitGroupsHelp">Verbinden nur bei einer Kennung pro Bildzeile aktivieren. Bei mehreren Nummernspalten zuerst die gewünschte Spalte im Bild markieren. Die maximale Zeichenlänge gilt nach dem Verbinden.</p>
+      <p>Erlaubt: A–Z, a–z, 0–9, Bindestrich und Unterstrich. Führende Nullen bleiben erhalten.</p>
+    </div>
+
+    <div class="workspace-grid">
+      <section class="panel source-panel" aria-labelledby="sourceTitle">
+        <div class="panel-heading"><div><span class="step-badge">01</span><h2 id="sourceTitle">Dein Bild</h2></div><span class="auto-badge"><span class="tiny-dot"></span>Automatische Erkennung</span></div>
+        <div class="image-workspace" id="dropzone">
+          <div class="upload-empty" id="uploadEmpty">
+            <div class="upload-illustration" aria-hidden="true"><div class="illustration-back"></div><div class="illustration-paper"><div class="paper-top"><span></span><span></span><span></span></div><div class="paper-grid"><span>IMEI</span><span>352099001761481</span><span>RFID</span><span>04A7B2C901</span><span>SN</span><span>SN-2026-0042</span></div><div class="scan-line"></div></div><span class="illustration-badge"><svg><use href="#i-scan"/></svg></span></div>
+            <h3>Hier beginnt die Abkürzung.</h3><p>Bild hierher ziehen oder aus der<br>Zwischenablage einfügen.</p>
+            <button class="button primary" id="chooseBtn"><svg><use href="#i-plus"/></svg>Bild auswählen</button>
+            <button class="clipboard-link" id="pasteBtn"><svg><use href="#i-clipboard"/></svg>Aus Zwischenablage einfügen</button>
+            <div class="paste-shortcut"><span>oder einfach</span> <kbd>Strg</kbd><span>+</span><kbd>V</kbd><span id="macHint"></span></div>
+          </div>
+          <div class="image-loaded" id="imageLoaded" hidden>
+            <div class="image-toolbar"><div class="file-info"><svg><use href="#i-image"/></svg><span id="fileName"></span></div><button class="icon-button" id="removeBtn" aria-label="Bild entfernen" title="Bild entfernen"><svg><use href="#i-x"/></svg></button></div>
+            <div class="canvas-stage" id="canvasStage"><div class="canvas-wrap" id="canvasWrap"><canvas id="imageCanvas" aria-label="Eingefügtes Bild"></canvas><div class="crop-rectangle" id="cropRect" hidden></div></div></div>
+            <div class="image-actions"><div><button class="icon-button" id="rotateBtn" title="90° nach links drehen" aria-label="90° nach links drehen"><svg><use href="#i-rotate"/></svg></button><button class="icon-button" id="cropBtn" title="Erkennungsbereich markieren" aria-label="Erkennungsbereich markieren" aria-pressed="false"><svg><use href="#i-crop"/></svg></button><button class="text-button" id="resetCropBtn" hidden>Ganzes Bild</button></div><div><button class="icon-button" id="expandBtn" title="Bild groß ansehen" aria-label="Bild groß ansehen"><svg><use href="#i-expand"/></svg></button><button class="button small secondary" id="replaceBtn">Bild wechseln</button></div></div>
+          </div>
+          <div class="drop-overlay" id="dropOverlay" hidden><svg><use href="#i-image"/></svg><strong>Loslassen und erkennen</strong><span>Die Verarbeitung startet automatisch.</span></div>
+        </div>
+        <div class="source-footer"><span>PNG, JPG, WEBP, BMP · bis 20 MB</span><span>Auch Scans &amp; Excel-Screenshots</span></div>
+        <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
+        <div class="processing" id="processing" hidden role="status" aria-live="polite"><div><span class="spinner"></span><strong id="progressText">Erkennung wird vorbereitet …</strong><button class="text-button" id="cancelBtn">Abbrechen</button></div><div class="progress-track"><div id="progressBar"></div></div></div>
+        <div class="ocr-error" id="ocrError" role="alert" hidden><strong id="ocrErrorTitle"></strong><p id="ocrErrorMessage"></p><details><summary>Technische Fehlerdetails</summary><pre id="ocrErrorDetails"></pre></details></div>
+      </section>
+
+      <section class="panel results-panel" aria-labelledby="resultTitle">
+        <div class="panel-heading"><div><span class="step-badge">02</span><h2 id="resultTitle">Erkannte Nummern</h2><span class="count-badge" id="resultCount">0</span></div><button class="icon-button" id="rerunBtn" title="Erneut erkennen" aria-label="Erneut erkennen" disabled><svg><use href="#i-refresh"/></svg></button></div>
+        <div class="result-meta"><span id="resultSummary" role="status" aria-live="polite">Deine Ergebnisse erscheinen hier</span><span class="format-tag">TEXT</span></div>
+        <div class="results-content" id="resultsContent"><div class="results-empty" id="resultsEmpty"><div class="empty-list" aria-hidden="true"><div><span></span><i></i><b></b></div><div><span></span><i></i><b></b></div><div><span></span><i></i><b></b></div><span class="empty-check"><svg><use href="#i-check"/></svg></span></div><h3>Gleich wird’s übersichtlich.</h3><p>Füge ein Bild ein. Wir machen daraus<br>eine Liste zum Kopieren und Weiterarbeiten.</p></div><div id="resultsList" hidden></div></div>
+        <div class="selection-bar" id="selectionBar" hidden><label class="check-label"><input id="selectAll" type="checkbox" checked>Alle auswählen</label><span id="selectedCount"></span></div>
+        <div class="result-actions"><button class="button primary copy-all" id="copyBtn" disabled><svg><use href="#i-copy"/></svg>Nummern kopieren</button><button class="button secondary" id="exportBtn" disabled title="Als Excel-Textdatei herunterladen"><svg><use href="#i-download"/></svg>Export</button></div>
+        <div class="result-footnote"><svg><use href="#i-info"/></svg><span id="resultFootnote">Eine Nummer pro Zeile. Direkt in Excel einfügbar.</span></div>
+      </section>
+    </div>
+
+    <div class="context-strip"><div><span class="context-icon"><svg><use href="#i-clipboard"/></svg></span><div><h3>Direkt aus deinem Alltag</h3><p>Screenshot, Foto oder eingescannte Tabelle.</p></div></div><div><span class="context-icon"><svg><use href="#i-scan"/></svg></span><div><h3>Auf Kennungen spezialisiert</h3><p>Bis zu 20 Zeichen. Ohne Formatverlust.</p></div></div><div><span class="context-icon"><svg><use href="#i-eye"/></svg></span><div><h3>Du behältst den Überblick</h3><p>Ergebnisse prüfen, anpassen und übernehmen.</p></div></div></div>
+    <footer class="page-footer"><span>Ein kleines Werkzeug für weniger Handarbeit.</span><span>OCR kann sich verlesen. Bitte prüfe wichtige Kennungen am Original.</span></footer>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="helpDialog"><div class="dialog-header"><div><span class="eyebrow">KURZ ERKLÄRT</span><h2>Vom Bild zur Nummernliste.</h2></div><button class="icon-button close-dialog" aria-label="Schließen"><svg><use href="#i-x"/></svg></button></div><div class="help-steps"><div><span class="step-badge">1</span><div><h3>Format wählen, Bild einfügen</h3><p>Ziehe eine Bilddatei ins Fenster, wähle sie aus oder drücke Strg+V (Mac: ⌘+V). Die OCR startet sofort.</p></div></div><div><span class="step-badge">2</span><div><h3>Ergebnisse mit dem Original vergleichen</h3><p>Jede Kennung ist editierbar. Ein Klick auf eine Zeile markiert die Fundstelle im Bild. Mit dem Zuschneiden-Werkzeug grenzt du eine Tabellenspalte ein. Bei Nummern wie „624 403“ aktiviere unter Erkennungsoptionen „Zifferngruppen pro Zeile verbinden“: daraus wird „624403“. Verwende das nur für eine Kennung pro Bildzeile.</p></div></div><div><span class="step-badge">3</span><div><h3>Kopieren oder für Excel exportieren</h3><p>Die Auswahl wird zeilenweise kopiert. Der Excel-Export speichert Textzellen, damit führende Nullen und lange Kennungen erhalten bleiben.</p></div></div></div><div class="help-note"><svg><use href="#i-info"/></svg><p>IMEI: genau 15 Ziffern mit Prüfzifferkontrolle. RFID: die gedruckte Kennung, nicht der Funkchip. Seriennummern: A–Z, a–z, 0–9, - und _, maximal 20 Zeichen. Die OCR ergänzt oder korrigiert keine Zeichen automatisch.</p></div><p class="muted">Schiefe, unscharfe oder mehrfach abfotografierte Vorlagen können fehlerhaft erkannt werden. Bei schlecht lesbaren Scans helfen ein besserer Ausschnitt und eine höher aufgelöste Vorlage. Alphabetische Überschriften können ebenfalls als Kennungen erkannt werden.</p><div class="dialog-footer"><button class="button primary close-dialog">Alles klar</button></div></dialog>
+<dialog id="imageDialog" class="image-dialog"><div class="dialog-header"><h2>Originalbild</h2><button class="icon-button close-dialog" aria-label="Schließen"><svg><use href="#i-x"/></svg></button></div><div class="original-image-scroll"><img id="largeImage" alt="Originalbild zum Vergleichen"></div></dialog>
+</body>
+</html>
