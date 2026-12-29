@@ -1,4 +1,4 @@
-# Nummernklar 1.2 – OCR-Tool
+# Nummernklar 2.0 – PWA
 
 ## Lokal starten
 
@@ -25,7 +25,7 @@ Die Startdiagnose aus Version 1.1 bleibt enthalten: technische OCR-Fehler werden
 ## Wenn die Erkennung nicht startet
 
 - Die Browser-Adresse muss mit `http://127.0.0.1:` beginnen, wenn du den lokalen Starter nutzt. Bei `file:///...` die Seite schließen und `Starten.bat` beziehungsweise `python3 start.py` verwenden.
-- Die ZIP vollständig entpacken; der Ordner `dist/vendor/` mit Sprachmodell und WebAssembly muss erhalten bleiben.
+- Die ZIP vollständig entpacken; der Ordner `vendor/` mit Sprachmodell und WebAssembly muss erhalten bleiben.
 - Bei einem technischen Fehler erscheint ein dauerhafter Fehlerkasten unter dem Bild. Unter „Technische Fehlerdetails“ stehen die tatsächliche Ursache und der Verarbeitungsschritt. Diesen Text kannst du bei einer Fehlermeldung mitgeben. Er enthält weder Bilddaten noch OCR-Ergebnisse.
 - Browser-Einstellungen oder Erweiterungen können Web Worker und WebAssembly blockieren. In diesem Fall nennt die Fehlermeldung die betroffene Komponente. Die Anwendung benötigt einen Browser, der diese Funktionen unterstützt.
 - Eine erfolgreiche OCR ohne passende Treffer ist ein anderer Fall: Erkennungsformat, Zeichengrenze und Bildausschnitt kontrollieren. Für allgemeine RFID-Texte das Profil RFID oder Alle Kennungen verwenden; IMEI verlangt genau 15 Ziffern.
@@ -63,11 +63,29 @@ OCR kann Zeichen verwechseln oder auslassen. Unscharfe, schiefe, komprimierte un
 
 ## Dateien und Quellcode
 
-- `dist/`: vollständige Anwendung (HTML, CSS, JavaScript) und OCR-Dateien unter `vendor/`.
+- Root: `index.html`, `styles.css`, `engine.js`, `app.js`, `pwa.js`, `sw.js` und `manifest.webmanifest`; OCR-Dateien unter `vendor/`.
 - `start.py`, `Starten.bat`, `Starten.command`: lokale Starter, nur Python-Standardbibliothek.
 - `tests/engine.test.cjs`: Tests für Extraktion, Prüfziffern und Text-Export. Optional mit Node.js: `node --test tests/engine.test.cjs`.
 - `Beispielbilder/`: künstlich erzeugte Testbilder, keine Kundendaten.
 
-Alternativ lässt sich der Inhalt von `dist/` auf einem eigenen Webserver bereitstellen. Bei Bereitstellung im Netzwerk HTTPS verwenden, damit Browser den Zwischenablage-Zugriff unterstützen. Der lokale Starter ist ausschließlich für die Nutzung auf dem eigenen Computer gedacht.
+Alternativ lässt sich der Inhalt des App-Root-Verzeichnisses auf einem eigenen Webserver bereitstellen. Bei Bereitstellung im Netzwerk HTTPS verwenden, damit Browser den Zwischenablage-Zugriff unterstützen. Der lokale Starter ist ausschließlich für die Nutzung auf dem eigenen Computer gedacht.
 
-Tesseract.js 7, Tesseract.js-core und das englische OCR-Sprachmodell stehen unter Apache 2.0. Lizenzhinweise liegen unter `dist/vendor/`.
+Tesseract.js 7, Tesseract.js-core und das englische OCR-Sprachmodell stehen unter Apache 2.0. Lizenzhinweise liegen unter `vendor/`.
+
+
+## PWA installieren und offline nutzen
+
+Alle App-Dateien liegen direkt im Root, ohne dist-Unterordner. Zum lokalen Start wird weiterhin Python 3.8 oder neuer benötigt. Der Starter öffnet jetzt immer http://127.0.0.1:8765/ . Den Port und die Adresse nach einer Installation beibehalten, da Browser die PWA an diesen Ursprung binden. Falls der Port belegt ist, nennt der Starter den Fehler und wählt keinen anderen Port.
+
+1. ZIP vollständig entpacken und Starten.bat oder python3 start.py ausführen.
+2. Warten, bis oben „Offline bereit · OCR-Dateien gespeichert“ angezeigt wird. Dabei werden Oberfläche, OCR-Worker, WebAssembly und Sprachmodell (zusammen ungefähr 7 MB) im Browser gespeichert.
+3. Sobald der Browser es anbietet, „App installieren“ oder die Installationsfunktion im Browsermenü wählen. Auf iPhone/iPad die Teilen-Funktion und „Zum Home-Bildschirm“ verwenden. Die Anzeige des Installationsangebots hängt vom Browser ab.
+4. Nach erfolgreicher Vorbereitung kann die App auch ohne Internet genutzt werden. Der Service Worker liefert die OCR-Dateien aus dem Offline-Cache. Browser können diesen Speicher bei Platzmangel oder beim Löschen von Website-Daten entfernen; dann die App erneut bei erreichbarem Server laden.
+
+Für einen eigenen Webserver den Inhalt dieses Ordners über HTTPS bereitstellen. Auch ein Unterverzeichnis ist möglich; Manifest, Scope und Ressourcenpfade sind relativ. HTTP ist für die PWA nur auf lokalen Loopback-Adressen geeignet. Nicht direkt per file:// öffnen. Bei lokaler Nutzung den Starter möglichst geöffnet lassen: Offline-Zugriffe können nach erfolgreicher Vorbereitung aus dem Cache funktionieren, Update-Prüfungen benötigen den Server. Eine installierte PWA installiert keinen Python-Dienst.
+
+Updates werden als „Update laden“ angeboten. Nach Bestätigung wird die App neu geladen; aktuelle Bilder und ungespeicherte Ergebnisse gehen dabei verloren. Es gibt keinen automatischen Reload während einer Erkennung. Beim Schließen aller alten Fenster kann ein wartendes Update auch regulär aktiviert werden. Bei eigenen Codeänderungen die VERSION in sw.js erhöhen.
+
+Gespeichert werden ausschließlich bekannte App-Dateien und das OCR-Modell. Bilder und Ergebnislisten werden nicht in den PWA-Cache aufgenommen. Bis auf den neuen Root und die PWA-Funktionen bleibt die OCR mit allen bisherigen Einstellungen einschließlich Zifferngruppen unverändert.
+
+Tests (optional mit Node.js): node --test tests/engine.test.cjs tests/pwa.test.cjs . Der PWA-Test prüft auch den Offline-Abruf von Worker, Modell und WebAssembly, Unterverzeichnisbetrieb sowie die Trennung von App-Cache und fremden Daten. Eine tatsächliche Installation im Zielbrowser muss dort geprüft werden.

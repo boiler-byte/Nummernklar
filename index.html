@@ -4,14 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#176c50">
-  <meta name="application-version" content="1.2">
+  <meta name="application-version" content="2.0">
   <meta name="description" content="IMEIs, gedruckte RFID-Kennungen und Seriennummern aus Bildern extrahieren. Direkt und lokal im Browser.">
   <title>Nummernklar — Aus Bildern werden Nummern</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23176c50'/%3E%3Cpath d='M11 16v-5h5m8 0h5v5m0 8v5h-5m-8 0h-5v-5m7-8v10m5-10v10' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="styles.css">
   <script defer src="vendor/tesseract.min.js"></script>
   <script defer src="engine.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="pwa.js"></script>
 </head>
 <body>
 <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -52,6 +57,7 @@
 
 <div class="app-shell">
   <header class="topbar"><div class="breadcrumb">Werkzeuge<svg><use href="#i-chevron"/></svg><span>Nummern extrahieren</span></div><div class="local-badge"><span></span>Lokal im Browser</div></header>
+  <div class="pwa-bar" aria-label="App-Installation und Offline-Status"><span id="pwaStatus" role="status" aria-live="polite">Offline-Nutzung wird vorbereitet …</span><div><button id="pwaInstall" class="button small secondary" hidden>App installieren</button><button id="pwaUpdate" class="button small secondary" hidden>Update laden</button></div></div>
   <main>
     <div class="page-heading"><div><div class="eyebrow">VOM SCREENSHOT ZUR FERTIGEN LISTE</div><h1>Bild rein. Nummern raus<span>.</span></h1><p>IMEIs, RFID-Kennungen und Seriennummern erkennen – ohne Abtippen.</p></div><button class="button secondary sample-top" id="sampleBtn"><svg><use href="#i-image"/></svg>Beispiel ausprobieren</button></div>
 

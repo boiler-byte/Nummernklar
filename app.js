@@ -28,7 +28,7 @@
     }
     $('ocrErrorTitle').textContent = title;
     $('ocrErrorMessage').textContent = message;
-    $('ocrErrorDetails').textContent = `Nummernklar 1.2\nSchritt: ${stage}\nProtokoll: ${location.protocol}\nWorker: ${typeof Worker !== 'undefined'}\nWebAssembly: ${typeof WebAssembly !== 'undefined'}\nFehler: ${raw.slice(0, 2000)}`;
+    $('ocrErrorDetails').textContent = `Nummernklar 2.0\nSchritt: ${stage}\nProtokoll: ${location.protocol}\nWorker: ${typeof Worker !== 'undefined'}\nWebAssembly: ${typeof WebAssembly !== 'undefined'}\nFehler: ${raw.slice(0, 2000)}`;
     $('ocrError').hidden = false;
     console.error(`[Nummernklar: ${stage}]`, error);
   }
